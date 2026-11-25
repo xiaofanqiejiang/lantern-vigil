@@ -36,19 +36,27 @@ body {
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
-  box-shadow: inset 0 0 0 rgba(120, 250, 228, 0);
-  transition: box-shadow 1s ease;
 }
-body.alert .vignette {
+/* The glow is a static shadow; only its opacity animates, so the browser can composite it. */
+.vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 140px rgba(120, 250, 228, 0.3), inset 0 0 320px rgba(60, 200, 190, 0.14);
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+body.alert .vignette::after {
+  opacity: 0.6;
   animation: alert-pulse 2.4s ease-in-out infinite;
 }
 @keyframes alert-pulse {
   0%,
   100% {
-    box-shadow: inset 0 0 90px rgba(120, 250, 228, 0.12), inset 0 0 220px rgba(60, 200, 190, 0.06);
+    opacity: 0.4;
   }
   50% {
-    box-shadow: inset 0 0 140px rgba(120, 250, 228, 0.3), inset 0 0 320px rgba(60, 200, 190, 0.14);
+    opacity: 1;
   }
 }
 
@@ -125,15 +133,13 @@ body.alert .vignette {
 .stat span {
   font-size: 13px;
   letter-spacing: 0.1em;
+  line-height: 1.25;
 }
 .stat i {
   display: block;
   font: italic 10px Georgia, serif;
   letter-spacing: 0.08em;
   color: rgba(168, 154, 128, 0.65);
-}
-.stat span {
-  line-height: 1.25;
 }
 .sep {
   width: 1px;
@@ -324,29 +330,65 @@ body.alert .vignette {
   outline: none;
 }
 
+/* The centred HUD is ~620px wide; below this the brand in the corner would sit under it. */
+@media (max-width: 1000px) {
+  .brand {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .hud {
     gap: 14px;
     padding: 8px 14px;
   }
   .stat i,
-  .sep,
-  .hud .link span {
+  .sep {
     display: none;
   }
-  .brand {
-    display: none;
+  /* Keep the connection text for screen readers; only the dot shows. */
+  .hud .link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 440px) {
+  .hud {
+    gap: 10px;
+    padding: 7px 10px;
+    max-width: calc(100vw - 16px);
+  }
+  .stat {
+    gap: 5px;
+  }
+  .stat b {
+    font-size: 18px;
+  }
+  .stat span {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .hud button {
+    padding: 4px 10px;
+    font-size: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gate,
-  .empty {
+  .empty,
+  .vignette::after {
     transition: none;
   }
   .gate-lantern,
   .gate button,
-  body.alert .vignette,
+  body.alert .vignette::after,
   .hud .link .dot {
     animation: none;
   }

@@ -63,7 +63,15 @@ export class Scene {
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.resize();
-    addEventListener('resize', () => this.resize());
+    // Coalesce bursts of resize events (window drags) into one repaint per frame.
+    let pending = 0;
+    addEventListener('resize', () => {
+      if (pending) return;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        this.resize();
+      });
+    });
     for (let i = 0; i < 48; i++) this.spawnEmber(true);
   }
 

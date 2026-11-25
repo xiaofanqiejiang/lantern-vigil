@@ -1,10 +1,11 @@
 import type { LanternSnapshot, LanternState, VigilSnapshot } from '../shared/types.ts';
+import { paintBackdrop } from './backdrop.ts';
 import { dims, drawGlow, drawLantern, type LanternGeometry } from './lantern.ts';
 import { LOOKS, cloneLook, easeLook, type Look } from './look.ts';
 import { GLYPH, statusLine } from './words.ts';
 import { SERIF, clamp, formatDuration, hashString, lerp, makeNoise, mulberry32, rgba, type RGB } from './util.ts';
 
-type ParticleKind = 'wisp' | 'paper' | 'smoke' | 'ember';
+type ParticleKind = 'wisp' | 'paper' | 'smoke' | 'ember' | 'ring' | 'ripple';
 
 interface Particle {
   kind: ParticleKind;
@@ -33,12 +34,14 @@ interface View {
   born: number;
   emit: number;
   burstLeft: number;
+  /** Seconds until the next alarm ring while calling. */
+  ringIn: number;
   /** World-space centre of the body, updated each frame for particles. */
   cx: number;
   cy: number;
 }
 
-const ROPE_SAG = 0.05;
+const WATER = 0.84;
 
 export class Scene {
   private readonly ctx: CanvasRenderingContext2D;
@@ -48,9 +51,11 @@ export class Scene {
   private H = 0;
   private t = 0;
   private last = 0;
+  private alert = 0;
   private serverOffset = 0;
   private readonly rand = Math.random;
   private readonly canvas: HTMLCanvasElement;
+  private readonly bg = document.createElement('canvas');
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -98,6 +103,7 @@ export class Scene {
           born: this.t,
           emit: 0,
           burstLeft: 0,
+          ringIn: 0,
           cx: this.W / 2,
           cy: this.H / 2,
         });
@@ -130,24 +136,33 @@ export class Scene {
     this.canvas.style.width = `${this.W}px`;
     this.canvas.style.height = `${this.H}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // The static scenery is painted once per size, not every frame.
+    this.bg.width = this.canvas.width;
+    this.bg.height = this.canvas.height;
+    const b = this.bg.getContext('2d');
+    if (b) {
+      b.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintBackdrop(b, this.W, this.H, this.ropeY(), this.waterY());
+    }
+  }
+
+  private waterY(): number {
+    return this.H * WATER;
   }
 
   private ropeY(): number {
-    return Math.max(56, this.H * 0.1);
+    return Math.max(64, this.H * 0.105);
   }
 
-  private ropeAt(x: number): number {
-    const x0 = -20;
-    const x1 = this.W + 20;
-    const t = clamp((x - x0) / (x1 - x0), 0, 1);
-    const y = this.ropeY();
-    const cy = y + this.H * ROPE_SAG * 2;
-    return (1 - t) * (1 - t) * y + 2 * t * (1 - t) * cy + t * t * y;
+  /** The lanterns hang from a straight beam; kept as a method so callers stay unchanged. */
+  private ropeAt(_x: number): number {
+    return this.ropeY();
   }
 
   private lanternSize(): number {
     const n = Math.max(1, this.views.size);
-    const byHeight = (this.H * 0.86 - this.ropeY() - 90) / 2.35;
+    const byHeight = (this.H * 0.8 - this.ropeY() - 90) / 2.35;
     const byWidth = this.W / ((n + 1) * 1.15);
     return clamp(Math.min(230, byHeight, byWidth), 56, 230);
   }
@@ -178,6 +193,13 @@ export class Scene {
           v.emit -= 1;
           this.spawnWisp(v, d.h);
         }
+        v.ringIn -= dt;
+        if (v.ringIn <= 0) {
+          v.ringIn = 1.7;
+          this.spawnRing(v, d.w);
+        }
+      } else {
+        v.ringIn = 0;
       }
       if (v.burstLeft > 0) {
         v.burstLeft -= dt;
@@ -190,9 +212,16 @@ export class Scene {
       }
     });
 
+    const anyCalling = ordered.some((v) => v.state === 'calling');
+    this.alert = lerp(this.alert, anyCalling ? 1 : 0, 1 - Math.exp(-dt * 2));
+
     for (const p of this.particles) {
       p.age += dt;
-      if (p.kind === 'paper') {
+      if (p.kind === 'ring') {
+        p.size += dt * 110;
+      } else if (p.kind === 'ripple') {
+        p.size += dt * 46;
+      } else if (p.kind === 'paper') {
         p.vy = Math.min(p.vy + 40 * dt, 70);
         p.x += (p.vx + Math.sin(this.t * 2.2 + p.phase) * 28) * dt;
       } else if (p.kind === 'wisp') {
@@ -232,18 +261,24 @@ export class Scene {
   private draw(): void {
     const { ctx, W, H } = this;
     ctx.globalCompositeOperation = 'source-over';
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#060509');
-    bg.addColorStop(0.55, '#110b13');
-    bg.addColorStop(1, '#09080c');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(this.bg, 0, 0, W, H);
+
+    // A calling lantern washes the whole sky with cold light
+    if (this.alert > 0.01) {
+      const pulse = 0.75 + 0.25 * Math.sin(this.t * 2.6);
+      const wash = ctx.createLinearGradient(0, 0, 0, this.waterY());
+      wash.addColorStop(0, rgba([80, 230, 210], 0.02 * this.alert * pulse));
+      wash.addColorStop(1, rgba([80, 230, 210], 0.14 * this.alert * pulse));
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, W, this.waterY());
+    }
 
     this.drawFog(0.6);
-    this.drawRope();
 
     const size = this.lanternSize();
     const views = [...this.views.values()];
+    for (const v of views) this.drawReflection(v, size);
+    for (const v of views) this.drawBeamGlow(v, size);
     for (const v of views) {
       const g = this.geometry(v, size);
       const pose = {
@@ -256,6 +291,7 @@ export class Scene {
       ctx.translate(v.x, this.ropeAt(v.x));
       drawGlow(ctx, g, v.look, pose);
       drawLantern(ctx, g, v.look, pose);
+      this.drawHook();
       ctx.restore();
     }
 
@@ -264,15 +300,68 @@ export class Scene {
     for (const v of views) this.drawCaption(v, size);
   }
 
-  private drawRope(): void {
-    const { ctx, W } = this;
-    const y = this.ropeY();
-    ctx.strokeStyle = 'rgba(58,42,32,0.95)';
-    ctx.lineWidth = 2.2;
+  /** Small gold ring on the beam that the lantern string loops through. */
+  private drawHook(): void {
+    const { ctx } = this;
+    ctx.strokeStyle = 'rgba(214,170,84,0.9)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-20, y);
-    ctx.quadraticCurveTo(W / 2, y + this.H * ROPE_SAG * 2, W + 20, y);
+    ctx.arc(0, -1, 4.2, 0, Math.PI * 2);
     ctx.stroke();
+  }
+
+  /** Warm (or cold) light thrown up onto the beam by each flame. */
+  private drawBeamGlow(v: View, size: number): void {
+    const L = this.light(v);
+    if (L <= 0.02) return;
+    const { ctx } = this;
+    const r = size * 0.9;
+    const y = this.ropeAt(v.x);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(v.x, y, 0, v.x, y, r);
+    g.addColorStop(0, rgba(v.look.glow, 0.22 * L));
+    g.addColorStop(1, rgba(v.look.glow, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(v.x - r, y - r, r * 2, r * 2);
+    ctx.restore();
+  }
+
+  /** The flame's colour on the water below: a pool of light plus a shimmering column. */
+  private drawReflection(v: View, size: number): void {
+    const L = this.light(v);
+    if (L <= 0.02) return;
+    const { ctx, H } = this;
+    const wy = this.waterY();
+    const d = dims(this.geometry(v, size));
+    const look = v.look;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(v.x, wy + 6);
+    ctx.scale(1, 0.2);
+    const R = d.w * (1.5 + 0.5 * L);
+    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    pool.addColorStop(0, rgba(look.glow, 0.34 * L));
+    pool.addColorStop(0.5, rgba(look.glow, 0.1 * L));
+    pool.addColorStop(1, rgba(look.glow, 0));
+    ctx.fillStyle = pool;
+    ctx.fillRect(-R, -R, R * 2, R * 2);
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const depth = H - wy;
+    const n = 16;
+    for (let i = 0; i < n; i++) {
+      const f = i / n;
+      const y = wy + 5 + f * (depth - 8);
+      const w = d.w * 0.9 * (1 - f * 0.5) * (0.55 + 0.45 * Math.sin(this.t * 1.6 + i * 1.3 + v.phase));
+      const x = v.x + Math.sin(this.t * 2.1 + i * 0.9 + v.phase) * (3 + f * 10);
+      ctx.fillStyle = rgba(look.flame, 0.22 * L * (1 - f));
+      ctx.fillRect(x - w / 2, y, w, 1.5 + f * 1.5);
+    }
+    ctx.restore();
   }
 
   private drawFog(layer: number): void {
@@ -296,6 +385,28 @@ export class Scene {
     const { ctx } = this;
     for (const p of this.particles) {
       const life = p.age / p.life;
+      if (p.kind === 'ring') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = rgba(p.color, Math.pow(1 - life, 1.6) * 0.5);
+        ctx.lineWidth = 1.5 + (1 - life) * 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      if (p.kind === 'ripple') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = rgba(p.color, Math.pow(1 - life, 1.5) * 0.45);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.size, p.size * 0.2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       if (p.kind === 'paper') {
         const a = (1 - life) * 0.9;
         ctx.save();
@@ -342,28 +453,63 @@ export class Scene {
     const roomy = colW >= 150;
 
     ctx.save();
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = rgba([232, 217, 184], 0.92 * fade);
-    ctx.font = `600 ${Math.round(clamp(size * 0.09, 12, 19))}px ${SERIF}`;
-    ctx.fillText(l.label, v.x, y, maxW);
 
-    ctx.fillStyle = rgba(accent, 0.95 * fade);
-    ctx.font = `${Math.round(clamp(size * 0.075, 11, 16))}px ${SERIF}`;
-    ctx.fillText(status.zh, v.x, y + 22, maxW);
+    // Name, with a dark halo so it stays readable over fog and water
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${Math.round(clamp(size * 0.1, 13, 21))}px ${SERIF}`;
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = rgba([240, 226, 192], 0.96 * fade);
+    ctx.fillText(l.label, v.x, y, maxW);
+    ctx.shadowBlur = 0;
+
+    // Status pill. The calling pill pulses so the state reads without sound.
+    const calling = v.state === 'calling';
+    const pulse = calling ? 0.5 + 0.5 * Math.sin(this.t * 4.2) : 0;
+    const pf = Math.round(clamp(size * 0.072, 11, 15));
+    ctx.font = `600 ${pf}px ${SERIF}`;
+    const tw = Math.min(ctx.measureText(status.zh).width, Math.max(30, maxW - 40));
+    const ph = pf + 12;
+    const pw = tw + 38;
+    const px = v.x - pw / 2;
+    const py = y + 10;
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, ph / 2);
+    ctx.fillStyle = rgba(accent, (0.09 + 0.12 * pulse) * fade);
+    ctx.fill();
+    if (calling) {
+      ctx.shadowColor = rgba(accent, 0.9);
+      ctx.shadowBlur = 10 + 12 * pulse;
+    }
+    ctx.strokeStyle = rgba(accent, (0.38 + 0.45 * pulse) * fade);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = rgba(accent, (0.75 + 0.25 * pulse) * fade);
+    ctx.beginPath();
+    ctx.arc(px + ph / 2 + 2, py + ph / 2, 2.6 + pulse * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = rgba(accent, 0.98 * fade);
+    ctx.fillText(status.zh, px + ph / 2 + 12, py + ph / 2 + pf * 0.36, tw);
+    ctx.textAlign = 'center';
+
     if (!roomy) {
       ctx.restore();
       return;
     }
-    ctx.fillStyle = rgba(accent, 0.55 * fade);
+    ctx.fillStyle = rgba(accent, 0.6 * fade);
     ctx.font = `italic ${Math.round(clamp(size * 0.058, 10, 12))}px Georgia, serif`;
-    ctx.fillText(status.en + (l.simulated ? ' · simulated' : ''), v.x, y + 38, maxW);
+    ctx.fillText(status.en + (l.simulated ? ' · simulated' : ''), v.x, py + ph + 17, maxW);
 
     const detail = this.detail(l);
     if (detail) {
-      ctx.fillStyle = rgba([168, 154, 128], 0.8 * fade);
+      ctx.fillStyle = rgba([176, 162, 136], 0.82 * fade);
       ctx.font = `${Math.round(clamp(size * 0.058, 10, 12))}px ${SERIF}`;
-      ctx.fillText(detail, v.x, y + 56, maxW);
+      ctx.fillText(detail, v.x, py + ph + 34, maxW);
     }
     ctx.restore();
   }
@@ -377,6 +523,12 @@ export class Scene {
     if (l.state === 'working') return l.toolHint ?? l.prompt ?? '';
     if (l.state === 'idle') return l.prompt ?? '';
     return '';
+  }
+
+  private spawnRing(v: View, w: number): void {
+    const base = { vx: 0, vy: 0, age: 0, rot: 0, vr: 0, phase: 0, color: [120, 250, 228] as RGB };
+    this.particles.push({ ...base, kind: 'ring', x: v.cx, y: v.cy, life: 2.6, size: w * 0.45 });
+    this.particles.push({ ...base, kind: 'ripple', x: v.x, y: this.waterY() + 12 + this.rand() * 14, life: 3.2, size: 18 });
   }
 
   private spawnWisp(v: View, h: number): void {

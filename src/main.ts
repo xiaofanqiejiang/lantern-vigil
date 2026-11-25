@@ -10,8 +10,11 @@ const scene = new Scene($<HTMLCanvasElement>('#sky'));
 const bells = new Bells();
 const gate = $<HTMLDivElement>('#gate');
 const empty = $<HTMLDivElement>('#empty');
-const totals = $<HTMLSpanElement>('#totals');
+const tLit = $<HTMLElement>('#t-lit');
+const tSum = $<HTMLElement>('#t-sum');
+const tWait = $<HTMLElement>('#t-wait');
 const link = $<HTMLSpanElement>('#link');
+const linkText = $<HTMLSpanElement>('#link-text');
 const muteBtn = $<HTMLButtonElement>('#mute');
 
 const BASE_TITLE = '守灵台 · Lantern Vigil';
@@ -75,7 +78,9 @@ function renderTotals(): void {
   const now = Date.now() + offset;
   let waitMs = 0;
   for (const l of latest.lanterns) waitMs += l.waitMs + (l.waitingSince ? now - l.waitingSince : 0);
-  totals.textContent = `魂灯 ${latest.totals.lit} 盏 · 招魂 ${latest.totals.summons} 次 · 共候 ${formatDuration(waitMs)}`;
+  tLit.textContent = String(latest.totals.lit);
+  tSum.textContent = String(latest.totals.summons);
+  tWait.textContent = formatDuration(waitMs);
 }
 
 function calling(): LanternSnapshot[] {
@@ -87,6 +92,7 @@ function calling(): LanternSnapshot[] {
 setInterval(() => {
   renderTotals();
   const c = calling();
+  document.body.classList.toggle('alert', c.length > 0);
   document.title = c.length ? (document.title.startsWith('【') ? BASE_TITLE : `【魂在唤你】${c[0].label}`) : BASE_TITLE;
 }, 1000);
 setInterval(() => {
@@ -96,7 +102,7 @@ setInterval(() => {
 function connect(): void {
   const es = new EventSource('/stream');
   es.onopen = () => {
-    link.textContent = '已连 · live';
+    linkText.textContent = '已连 · live';
     link.classList.remove('lost');
   };
   es.onmessage = (e) => {
@@ -107,7 +113,7 @@ function connect(): void {
     }
   };
   es.onerror = () => {
-    link.textContent = '断线 · reconnecting';
+    linkText.textContent = '断线 · reconnecting';
     link.classList.add('lost');
   };
 }

@@ -1,6 +1,9 @@
 export type RGB = readonly [number, number, number];
 
 export const SERIF = '"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif';
+/** Brush-style face for the painted characters; falls back to SERIF where no Kai face is installed. */
+export const KAI = '"KaiTi","KaiTi_GB2312","STKaiti","Kaiti SC","楷体","AR PL UKai CN",' + SERIF;
+export const MONO = 'ui-monospace,"Cascadia Mono",Consolas,monospace';
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

@@ -1,5 +1,5 @@
 import type { Look } from './look.ts';
-import { SERIF, rgba, type RGB } from './util.ts';
+import { KAI, rgba, type RGB } from './util.ts';
 
 export interface LanternGeometry {
   /** Body height in px; every other size derives from it. */
@@ -40,15 +40,40 @@ function bodyPath(ctx: CanvasRenderingContext2D, w: number, neck: number, y0: nu
 
 function cap(ctx: CanvasRenderingContext2D, cx: number, y: number, width: number, height: number, light: number) {
   const g = ctx.createLinearGradient(0, y, 0, y + height);
-  g.addColorStop(0, rgba(WOOD, 1, 1.4 + light * 0.3));
+  g.addColorStop(0, rgba(WOOD, 1, 1.6 + light * 0.4));
   g.addColorStop(1, rgba(WOOD, 1, 0.7));
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.roundRect(cx - width / 2, y, width, height, height * 0.35);
   ctx.fill();
-  ctx.strokeStyle = rgba(TRIM, 0.35 + light * 0.25);
+
+  // Gilded rims: lit gold catches the flame, dark gold when the lantern is out.
+  const band = Math.max(1.5, height * 0.2);
+  const gold = ctx.createLinearGradient(cx - width / 2, 0, cx + width / 2, 0);
+  gold.addColorStop(0, rgba(TRIM, 1, 0.45 + light * 0.2));
+  gold.addColorStop(0.35, rgba(TRIM, 1, 0.9 + light * 0.45));
+  gold.addColorStop(0.7, rgba(TRIM, 1, 0.55 + light * 0.2));
+  gold.addColorStop(1, rgba(TRIM, 1, 0.35 + light * 0.15));
+  ctx.fillStyle = gold;
+  ctx.fillRect(cx - width / 2 + 1, y, width - 2, band);
+  ctx.fillRect(cx - width / 2 + 1, y + height - band, width - 2, band);
+
+  ctx.strokeStyle = rgba(TRIM, 0.3 + light * 0.3);
   ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(cx - width / 2, y, width, height, height * 0.35);
   ctx.stroke();
+}
+
+/** Round gold finial where the string meets the top cap. */
+function finial(ctx: CanvasRenderingContext2D, y: number, r: number, light: number) {
+  const g = ctx.createRadialGradient(-r * 0.3, y - r * 0.3, r * 0.1, 0, y, r);
+  g.addColorStop(0, rgba([255, 236, 170], 1, 0.7 + light * 0.4));
+  g.addColorStop(1, rgba(TRIM, 1, 0.45 + light * 0.2));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, y, r, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 /** Soft halo around the lantern. Call with the context already translated to the anchor. */
@@ -112,6 +137,34 @@ export function drawLantern(ctx: CanvasRenderingContext2D, g: LanternGeometry, l
   ctx.fillStyle = shade;
   ctx.fillRect(-d.w, d.top, d.w * 2, d.h);
 
+  // Cylinder shading: dark edges, plus a soft sheen on the paper's left shoulder
+  const side = ctx.createLinearGradient(-d.w * 0.6, 0, d.w * 0.6, 0);
+  side.addColorStop(0, 'rgba(0,0,0,0.5)');
+  side.addColorStop(0.2, 'rgba(0,0,0,0)');
+  side.addColorStop(0.8, 'rgba(0,0,0,0)');
+  side.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = side;
+  ctx.fillRect(-d.w, d.top, d.w * 2, d.h);
+
+  const sheen = ctx.createLinearGradient(-d.w * 0.42, 0, -d.w * 0.12, 0);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)');
+  sheen.addColorStop(0.5, `rgba(255,240,220,${(0.07 + L * 0.07).toFixed(3)})`);
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(-d.w * 0.5, d.top + d.h * 0.08, d.w * 0.4, d.h * 0.84);
+
+  // Gilded hoops near the shoulders
+  ctx.strokeStyle = rgba(TRIM, 0.18 + L * 0.2);
+  ctx.lineWidth = Math.max(1, d.h * 0.008);
+  for (const f of [0.17, 0.83]) {
+    const yy = d.top + d.h * f;
+    const hw = d.w * (0.5 + 0.08 * Math.sin(Math.PI * f)) * 0.96;
+    ctx.beginPath();
+    ctx.moveTo(-hw, yy);
+    ctx.quadraticCurveTo(0, yy + d.h * 0.025, hw, yy);
+    ctx.stroke();
+  }
+
   // Bamboo ribs
   ctx.strokeStyle = rgba(look.ink, 0.22 + L * 0.08);
   ctx.lineWidth = Math.max(1, d.h * 0.006);
@@ -127,11 +180,18 @@ export function drawLantern(ctx: CanvasRenderingContext2D, g: LanternGeometry, l
 
   // Painted character
   if (pose.glyph) {
-    ctx.fillStyle = rgba(look.ink, 0.62);
-    ctx.font = `700 ${Math.round(d.h * 0.36)}px ${SERIF}`;
+    ctx.font = `700 ${Math.round(d.h * 0.4)}px ${KAI}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(pose.glyph, 0, mid + d.h * 0.02);
+    const gy = mid + d.h * 0.02;
+    // Light bleeding around the ink, as if the character were painted on lit paper
+    ctx.shadowColor = rgba(look.flame, 0.35 + L * 0.5);
+    ctx.shadowBlur = d.h * 0.07;
+    ctx.fillStyle = rgba(look.ink, 0.7);
+    ctx.fillText(pose.glyph, 0, gy);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = rgba(look.ink, 0.25);
+    ctx.fillText(pose.glyph, 0.6, gy + 0.6);
   }
   ctx.restore();
 
@@ -149,14 +209,20 @@ export function drawLantern(ctx: CanvasRenderingContext2D, g: LanternGeometry, l
   }
 
   // Wooden caps
-  cap(ctx, 0, d.top - d.cap, d.neck * 1.12, d.cap, L);
-  cap(ctx, 0, d.bottom, d.neck * 1.12, d.cap, L);
+  cap(ctx, 0, d.top - d.cap, d.neck * 1.2, d.cap, L);
+  cap(ctx, 0, d.bottom, d.neck * 1.2, d.cap, L);
+  finial(ctx, d.top - d.cap - d.cap * 0.1, Math.max(2, d.cap * 0.42), L);
 
   // Tassel, lagging behind the swing
   const ty = d.bottom + d.cap;
   ctx.translate(0, ty);
   ctx.rotate(pose.tassel);
   const red = mixTassel(look);
+  // Gold ferrule where the tassel leaves the cap
+  ctx.fillStyle = rgba(TRIM, 1, 0.55 + L * 0.5);
+  ctx.beginPath();
+  ctx.roundRect(-d.w * 0.045, -d.w * 0.01, d.w * 0.09, d.w * 0.06, 2);
+  ctx.fill();
   ctx.fillStyle = rgba(red, 1, 0.6 + L * 0.4);
   ctx.beginPath();
   ctx.arc(0, d.w * 0.05, d.w * 0.05, 0, Math.PI * 2);

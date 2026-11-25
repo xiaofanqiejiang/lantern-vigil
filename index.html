@@ -9,9 +9,11 @@
   </head>
   <body>
     <canvas id="sky" aria-label="Lanterns, one per Kiro agent session"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
 
     <header class="brand">
-      <span class="zh">守灵台</span><span class="en">Lantern Vigil</span>
+      <span class="seal" aria-hidden="true">守</span>
+      <span class="names"><span class="zh">守灵台</span><span class="en">Lantern Vigil</span></span>
     </header>
 
     <div id="empty" class="empty">
@@ -22,12 +24,47 @@
     </div>
 
     <footer class="hud">
-      <span id="totals">魂灯 0 盏 · 招魂 0 次 · 共候 0秒</span>
-      <span id="link" class="link lost">连接中 · connecting</span>
+      <div class="stat"><b id="t-lit">0</b><span>魂灯 <i>Lanterns</i></span></div>
+      <div class="stat"><b id="t-sum">0</b><span>招魂 <i>Summons</i></span></div>
+      <div class="stat"><b id="t-wait">0秒</b><span>共候 <i>Waited</i></span></div>
+      <span class="sep" aria-hidden="true"></span>
+      <span id="link" class="link lost"><em class="dot"></em><span id="link-text">连接中 · connecting</span></span>
       <button id="mute" type="button" aria-pressed="false">铃 · 开</button>
     </footer>
 
     <div id="gate" class="gate">
+      <svg class="gate-lantern" viewBox="0 0 120 240" aria-hidden="true">
+        <defs>
+          <radialGradient id="gl-body" cx="50%" cy="52%" r="60%">
+            <stop offset="0" stop-color="#ffd48a" />
+            <stop offset="0.35" stop-color="#e2492c" />
+            <stop offset="1" stop-color="#5a130c" />
+          </radialGradient>
+          <linearGradient id="gl-gold" x1="0" x2="1">
+            <stop offset="0" stop-color="#7a5a24" />
+            <stop offset="0.4" stop-color="#e8c36a" />
+            <stop offset="1" stop-color="#6b4a1c" />
+          </linearGradient>
+        </defs>
+        <line x1="60" y1="0" x2="60" y2="42" stroke="#6b5240" stroke-width="1.4" />
+        <circle cx="60" cy="44" r="4" fill="url(#gl-gold)" />
+        <rect x="38" y="48" width="44" height="10" rx="3" fill="#2b1b12" stroke="#c49648" stroke-opacity="0.6" />
+        <path d="M40 58 C8 68 8 150 40 160 L80 160 C112 150 112 68 80 58 Z" fill="url(#gl-body)" />
+        <g stroke="#2a0a05" stroke-opacity="0.3" fill="none">
+          <path d="M48 58 C24 90 24 128 48 160" />
+          <path d="M60 58 C54 90 54 128 60 160" />
+          <path d="M72 58 C96 90 96 128 72 160" />
+        </g>
+        <path d="M40 58 C8 68 8 150 40 160 L80 160 C112 150 112 68 80 58 Z" fill="none" stroke="#c49648" stroke-opacity="0.25" />
+        <text x="60" y="124" text-anchor="middle" font-size="52" font-weight="700" fill="#2a0804" fill-opacity="0.7" font-family="KaiTi,STKaiti,'Kaiti SC',serif">守</text>
+        <rect x="38" y="160" width="44" height="10" rx="3" fill="#2b1b12" stroke="#c49648" stroke-opacity="0.6" />
+        <circle cx="60" cy="176" r="5" fill="#c83a22" />
+        <g stroke="#b3301c" stroke-width="1.2">
+          <line x1="56" y1="178" x2="53" y2="230" /><line x1="58" y1="178" x2="57" y2="232" />
+          <line x1="60" y1="178" x2="60" y2="234" /><line x1="62" y1="178" x2="63" y2="232" />
+          <line x1="64" y1="178" x2="67" y2="230" />
+        </g>
+      </svg>
       <h1>守灵台</h1>
       <p class="en">Lantern Vigil</p>
       <p class="pitch">

@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    { "name": "lantern-session-start", "trigger": "SessionStart", "action": { "type": "command", "command": "node scripts/relay.mjs" }, "timeout": 5 },
+    { "name": "lantern-prompt", "trigger": "UserPromptSubmit", "action": { "type": "command", "command": "node scripts/relay.mjs" }, "timeout": 5 },
+    { "name": "lantern-pre-tool", "trigger": "PreToolUse", "action": { "type": "command", "command": "node scripts/relay.mjs" }, "timeout": 5 },
+    { "name": "lantern-permission", "trigger": "PermissionRequest", "action": { "type": "command", "command": "node scripts/relay.mjs" }, "timeout": 5 },
+    { "name": "lantern-post-tool", "trigger": "PostToolUse", "action": { "type": "command", "command": "node scripts/relay.mjs" }, "timeout": 5 },
+    { "name": "lantern-stop", "trigger": "Stop", "action": { "type": "command", "command": "node scripts/relay.mjs" }, "timeout": 5 },
+    { "name": "lantern-session-end", "trigger": "SessionEnd", "action": { "type": "command", "command": "node scripts/relay.mjs" }, "timeout": 5 }
+  ]
+}

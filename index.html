@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>守灵台 · Lantern Vigil</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='17' rx='10' ry='11' fill='%23c83a22'/%3E%3Crect x='11' y='3' width='10' height='4' rx='1' fill='%232b1b12'/%3E%3Crect x='11' y='27' width='10' height='3' rx='1' fill='%232b1b12'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <canvas id="sky" aria-label="Lanterns, one per Kiro agent session"></canvas>
+
+    <header class="brand">
+      <span class="zh">守灵台</span><span class="en">Lantern Vigil</span>
+    </header>
+
+    <div id="empty" class="empty">
+      <p class="zh">灯架空悬</p>
+      <p class="en">No lanterns yet</p>
+      <p class="hint">在 Kiro 中开始一次会话,魂灯自会亮起。<br />Start a Kiro session and its lantern will light.</p>
+      <p class="hint mono">npm run install-hooks · npm run simulate</p>
+    </div>
+
+    <footer class="hud">
+      <span id="totals">魂灯 0 盏 · 招魂 0 次 · 共候 0秒</span>
+      <span id="link" class="link lost">连接中 · connecting</span>
+      <button id="mute" type="button" aria-pressed="false">铃 · 开</button>
+    </footer>
+
+    <div id="gate" class="gate">
+      <h1>守灵台</h1>
+      <p class="en">Lantern Vigil</p>
+      <p class="pitch">
+        每一盏灯,住着一个 Kiro agent 的魂。<br />它需要你时,灯会把你的魂唤回来。
+      </p>
+      <p class="pitch en">Every lantern holds a Kiro agent. When it needs you, it calls your soul back.</p>
+      <button id="light" type="button">点灯入守 · Light the vigil</button>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

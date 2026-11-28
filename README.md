@@ -5,7 +5,7 @@ Every lantern holds a live Kiro agent session. When the agent needs you, its lan
 Built for **Kiroween 2026 · Costume Contest**.
 
 - **Try the demo in your browser:** https://xiaofanqiejiang.github.io/lantern-vigil/ (scripted sessions running through the real state machine; sound starts when you click *Light the vigil*)
-- **Demo video:** VIDEO_URL
+- **Demo video:** https://youtu.be/338wHR2HazU
 
 ![A lantern calling for permission](docs/calling.png)
 

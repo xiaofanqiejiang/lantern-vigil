@@ -36,6 +36,8 @@ export type CallReason = 'permission' | 'stalled';
 export interface LanternSnapshot {
   id: string;
   label: string;
+  /** Folder name without the 其二 suffix; the ledger groups by it. */
+  project: string;
   cwd: string;
   state: LanternState;
   reason?: CallReason;
@@ -52,10 +54,36 @@ export interface LanternSnapshot {
   waitMs: number;
   /** Set while the lantern is currently waiting for the user. */
   waitingSince?: number;
+  /** The last few things this session did, oldest first. */
+  trail: TrailEntry[];
+}
+
+export type TrailKind = 'prompt' | 'tool' | 'permission' | 'stalled' | 'done' | 'ended';
+
+export interface TrailEntry {
+  at: number;
+  kind: TrailKind;
+  tool?: string;
+  hint?: string;
+}
+
+/** Running tally since the server started; survives lanterns going out. */
+export interface Ledger {
+  since: number;
+  sessions: number;
+  summons: number;
+  /** Finished waits only; add `waitingSince` of live lanterns for the current total. */
+  waitMs: number;
+  longestWaitMs: number;
+  /** Tools that made an agent call for you (permission or stall), most first. */
+  blockers: { tool: string; count: number }[];
+  /** Per folder, most waited first. */
+  projects: { label: string; sessions: number; summons: number; waitMs: number }[];
 }
 
 export interface VigilSnapshot {
   serverTime: number;
   lanterns: LanternSnapshot[];
   totals: { lit: number; summons: number; waitMs: number };
+  ledger: Ledger;
 }

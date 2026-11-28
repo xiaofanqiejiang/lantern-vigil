@@ -18,9 +18,12 @@
 ## Next
 - [x] Verify `PermissionRequest` fires when a tool needs approval (verified 2026-11-25)
 - [ ] Check whether Kiro Crew agents share one `session_id`; if not, group lanterns by crew
-- [ ] Persist the day's tally (local file) and draw the 招魂幡 summary banner
-- [ ] Flame polish: real flame tongue inside the paper, heat shimmer, moonlit fog
-- [ ] Hover a lantern to show prompt, tool and timeline
-- [ ] Optional desktop notification when a lantern calls and the page is hidden
-- [ ] Unit tests for `Vigil` transitions
+- [x] 招魂幡 tally banner from an in-memory ledger; unrolls when the last lantern goes out, or from the HUD (2026-11-26)
+- [ ] Persist the ledger to a local file so it survives restarts
+- [x] Flame tongue inside the paper; taller, leaning ghost flame when calling (2026-11-26)
+- [ ] Flame polish: heat shimmer, moonlit fog
+- [x] Hover a lantern to show prompt, tool and timeline; click to pin (2026-11-26)
+- [x] Optional desktop notification when a lantern calls and the page is hidden (2026-11-26)
+- [x] Unit tests for `Vigil` transitions: `npm test` (2026-11-26)
+- [x] English for durations, working verbs and HUD buttons (2026-11-26)
 - [ ] README screenshots, demo video script, Devpost write-up

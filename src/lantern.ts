@@ -14,6 +14,10 @@ export interface LanternPose {
   /** Flame brightness this frame, after flicker (0 = dark). */
   light: number;
   glyph: string;
+  /** Noise in [-1, 1] that bends the flame tip sideways. */
+  lean: number;
+  /** Noise in [-1, 1] that stretches the flame. */
+  lick: number;
 }
 
 export function dims(g: LanternGeometry) {
@@ -195,19 +199,51 @@ export function drawLantern(ctx: CanvasRenderingContext2D, g: LanternGeometry, l
   }
   ctx.restore();
 
-  // Flame core shining through the paper
+  // Flame shining through the paper: a soft core plus a teardrop tongue.
+  // A restless look (high flicker, as when calling) gives a taller, leaning ghost flame.
   if (L > 0.01) {
     ctx.save();
+    bodyPath(ctx, d.w, d.neck, d.top, d.bottom);
+    ctx.clip();
     ctx.globalCompositeOperation = 'lighter';
-    const core = ctx.createRadialGradient(0, cy + d.h * 0.05, 0, 0, cy + d.h * 0.05, d.w * 0.32);
-    core.addColorStop(0, rgba(look.flame, 0.55 * L));
+    const core = ctx.createRadialGradient(0, cy + d.h * 0.08, 0, 0, cy + d.h * 0.08, d.w * 0.36);
+    core.addColorStop(0, rgba(look.flame, 0.4 * L));
     core.addColorStop(1, rgba(look.flame, 0));
     ctx.fillStyle = core;
-    bodyPath(ctx, d.w, d.neck, d.top, d.bottom);
+    ctx.fillRect(-d.w, d.top, d.w * 2, d.h);
+
+    const restless = Math.min(1, look.flicker * 3);
+    const base = d.bottom - d.h * 0.2;
+    const fh = d.h * (0.24 + 0.16 * restless) * (1 + 0.12 * pose.lick);
+    const fw = d.w * (0.11 - 0.025 * restless);
+    const tip = pose.lean * fw * (0.5 + 2.2 * restless);
+    const tongue = (scale: number) => {
+      const h = fh * scale;
+      const w = fw * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, base);
+      ctx.bezierCurveTo(w * 1.25, base, w * 1.05, base - h * 0.5, tip * scale, base - h);
+      ctx.bezierCurveTo(-w * 1.05 + tip * 0.3, base - h * 0.5, -w * 1.25, base, 0, base);
+      ctx.closePath();
+    };
+    const blaze = ctx.createLinearGradient(0, base, 0, base - fh);
+    blaze.addColorStop(0, rgba(look.flame, 0.5 * L));
+    blaze.addColorStop(0.6, rgba(look.flame, 0.3 * L));
+    blaze.addColorStop(1, rgba(look.flame, 0));
+    ctx.shadowColor = rgba(look.glow, 0.8 * L);
+    ctx.shadowBlur = fw * 2.2;
+    ctx.fillStyle = blaze;
+    tongue(1);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    const heart = ctx.createLinearGradient(0, base, 0, base - fh * 0.55);
+    heart.addColorStop(0, `rgba(255,250,235,${(0.38 * L).toFixed(3)})`);
+    heart.addColorStop(1, 'rgba(255,250,235,0)');
+    ctx.fillStyle = heart;
+    tongue(0.5);
     ctx.fill();
     ctx.restore();
   }
-
   // Wooden caps
   cap(ctx, 0, d.top - d.cap, d.neck * 1.2, d.cap, L);
   cap(ctx, 0, d.bottom, d.neck * 1.2, d.cap, L);

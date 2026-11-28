@@ -61,3 +61,20 @@ export function formatDuration(ms: number): string {
   if (m < 60) return `${m}分${s % 60}秒`;
   return `${Math.floor(m / 60)}时${m % 60}分`;
 }
+
+export function formatDurationEn(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+/** Language-neutral clock for the HUD: 0:08, 2:10, 1:05:00. */
+export function formatClock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+}

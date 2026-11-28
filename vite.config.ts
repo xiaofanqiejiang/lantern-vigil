@@ -18,6 +18,7 @@ function vigilRelay(): Plugin {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [vigilRelay()],
   server: { host: '127.0.0.1', port: PORT, strictPort: true },
 });

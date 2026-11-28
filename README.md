@@ -4,6 +4,15 @@ Every lantern holds a live Kiro agent session. When the agent needs you, its lan
 
 Built for **Kiroween 2026 · Costume Contest**.
 
+- **Try the demo in your browser:** https://xiaofanqiejiang.github.io/lantern-vigil/ (scripted sessions running through the real state machine; sound starts when you click *Light the vigil*)
+- **Demo video:** VIDEO_URL
+
+![A lantern calling for permission](docs/calling.png)
+
+| Soul tag (hover a lantern) | 招魂幡 tally when the night ends |
+|---|---|
+| ![Soul tag card](docs/soul-tag.png) | ![Tally banner](docs/tally.png) |
+
 | Agent | Lantern |
 |---|---|
 | Working | Red lantern, warm steady flame · 守 |
@@ -12,6 +21,10 @@ Built for **Kiroween 2026 · Costume Contest**.
 | Session ended | Flame dies into smoke |
 
 The bottom bar counts summons (招魂) and how long agents waited for you (共候).
+
+- **Hover a lantern** to read its 魂签 card: folder, prompt, current tool and the last steps it took. Click to keep the card open; Esc closes it.
+- **幡 · Tally** unrolls the 招魂幡 banner: sessions, summons, total and longest wait, the tools that most often made an agent call, and which folder waited longest. It also unrolls by itself when the last lantern goes out. The tally lives in memory and resets when the server restarts.
+- **报 · Notify** turns on desktop notifications. When a lantern starts calling while this page is hidden or unfocused, you get a system notice naming the folder and what it needs.
 
 ## Run
 
@@ -41,6 +54,14 @@ npm run simulate -- --loop
 ```
 
 Simulated lanterns are labelled *simulated*. Open `/#skip` to skip the opening gate when recording.
+
+Open `/?demo` to play the same scripted night inside the browser, without the relay. Hosted copies (any host that is not loopback, such as GitHub Pages) always run this demo; add `&once` to play it once instead of looping.
+
+### Tests
+
+```bash
+npm test                     # node:test, no extra dependencies
+```
 
 ### Production build
 

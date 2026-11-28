@@ -26,11 +26,49 @@
     <footer class="hud">
       <div class="stat"><b id="t-lit">0</b><span>魂灯 <i>Lanterns</i></span></div>
       <div class="stat"><b id="t-sum">0</b><span>招魂 <i>Summons</i></span></div>
-      <div class="stat"><b id="t-wait">0秒</b><span>共候 <i>Waited</i></span></div>
+      <div class="stat"><b id="t-wait">0:00</b><span>共候 <i>Waited</i></span></div>
       <span class="sep" aria-hidden="true"></span>
       <span id="link" class="link lost"><em class="dot"></em><span id="link-text">连接中 · connecting</span></span>
-      <button id="mute" type="button" aria-pressed="false">铃 · 开</button>
+      <button id="tally" type="button" title="招魂幡 · Tally of the vigil">幡 <i>Tally</i></button>
+      <button id="notify" type="button" aria-pressed="false" title="魂唤时弹出桌面通知 · Desktop notice when a lantern calls">报 <i>Notify off</i></button>
+      <button id="mute" type="button" aria-pressed="false" title="铃声 · Bell">铃 <i>Bell on</i></button>
     </footer>
+
+    <aside id="card" class="card" hidden aria-live="polite">
+      <header>
+        <b class="c-label"></b>
+        <button class="c-close" type="button" aria-label="Close">×</button>
+      </header>
+      <p class="c-status"><span class="zh"></span><span class="en"></span></p>
+      <dl>
+        <dt>魂居 <i>Folder</i></dt><dd class="c-cwd mono"></dd>
+        <dt>所托 <i>Prompt</i></dt><dd class="c-prompt"></dd>
+        <dt>此刻 <i>Now</i></dt><dd class="c-now"></dd>
+        <dt>招魂 <i>Summons</i></dt><dd class="c-sum"></dd>
+        <dt>共候 <i>Waited</i></dt><dd class="c-wait"></dd>
+      </dl>
+      <h4>行迹 <i>Trail</i></h4>
+      <ol class="c-trail"></ol>
+    </aside>
+
+    <section id="ledger" class="ledger" hidden role="dialog" aria-modal="false" aria-labelledby="ledger-title">
+      <div class="rod" aria-hidden="true"></div>
+      <div class="banner">
+        <button class="l-close" type="button" aria-label="Close">×</button>
+        <h2 id="ledger-title">招魂幡 <i>Tally of the vigil</i></h2>
+        <p class="l-since"></p>
+        <div class="l-stats">
+          <div><b class="l-sessions"></b><span>魂灯 <i>Sessions</i></span></div>
+          <div><b class="l-summons"></b><span>招魂 <i>Summons</i></span></div>
+          <div><b class="l-wait"></b><span>共候 <i>Waited</i></span></div>
+          <div><b class="l-longest"></b><span>最久一候 <i>Longest wait</i></span></div>
+        </div>
+        <h3>最常阻魂之术 <i>What made them call</i></h3>
+        <ol class="l-blockers"></ol>
+        <h3>诸魂所居 <i>By folder</i></h3>
+        <ol class="l-projects"></ol>
+      </div>
+    </section>
 
     <div id="gate" class="gate">
       <svg class="gate-lantern" viewBox="0 0 120 240" aria-hidden="true">

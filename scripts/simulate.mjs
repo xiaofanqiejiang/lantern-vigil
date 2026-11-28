@@ -49,6 +49,8 @@ async function seeker() {
   await s('PostToolUse', { tool_name: 'execute_pwsh' });
   await tool(s, 'fs_write', 'CHANGELOG.md', 1500);
   await s('Stop');
+  await sleep(6000);
+  await s('SessionEnd');
 }
 
 // Session B: a long, quiet worker.
@@ -67,9 +69,12 @@ async function scribe() {
     await tool(s, name, hint, 3500);
   }
   await s('Stop');
+  await sleep(5000);
+  await s('SessionEnd');
 }
 
 // Session C: finishes fast, then the user closes it.
+// Every session ends at the close of the run, so the tally banner unrolls.
 async function errand() {
   const s = session('notes');
   await sleep(5000);

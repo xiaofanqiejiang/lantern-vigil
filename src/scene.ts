@@ -3,7 +3,7 @@ import { paintBackdrop } from './backdrop.ts';
 import { dims, drawGlow, drawLantern, type LanternGeometry } from './lantern.ts';
 import { LOOKS, cloneLook, easeLook, type Look } from './look.ts';
 import { GLYPH, statusLine } from './words.ts';
-import { SERIF, clamp, formatDuration, hashString, lerp, makeNoise, mulberry32, rgba, type RGB } from './util.ts';
+import { SERIF, clamp, formatDuration, formatDurationEn, hashString, lerp, makeNoise, mulberry32, rgba, type RGB } from './util.ts';
 
 type ParticleKind = 'wisp' | 'paper' | 'smoke' | 'ember' | 'ring' | 'ripple';
 
@@ -39,6 +39,15 @@ interface View {
   /** World-space centre of the body, updated each frame for particles. */
   cx: number;
   cy: number;
+  /** Screen box covering the lantern and its caption, for pointer hits. */
+  box: Box;
+}
+
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 const WATER = 0.84;
@@ -56,6 +65,7 @@ export class Scene {
   private readonly rand = Math.random;
   private readonly canvas: HTMLCanvasElement;
   private readonly bg = document.createElement('canvas');
+  private focusId: string | undefined;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -114,6 +124,7 @@ export class Scene {
           ringIn: 0,
           cx: this.W / 2,
           cy: this.H / 2,
+          box: { x0: 0, y0: 0, x1: 0, y1: 0 },
         });
       } else {
         v.data = l;
@@ -121,6 +132,25 @@ export class Scene {
       }
     }
     for (const id of this.views.keys()) if (!seen.has(id)) this.views.delete(id);
+  }
+
+  /** The lantern under a screen point, if any. */
+  pick(x: number, y: number): string | undefined {
+    for (const v of this.views.values()) {
+      const b = v.box;
+      if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return v.data.id;
+    }
+    return undefined;
+  }
+
+  /** Where a lantern is on screen, so a card can sit beside it. */
+  boxOf(id: string): Box | undefined {
+    return this.views.get(id)?.box;
+  }
+
+  /** Brighten one lantern while the pointer is on it or its card is open. */
+  setFocus(id: string | undefined): void {
+    this.focusId = id;
   }
 
   private transition(v: View, to: LanternState): void {
@@ -194,6 +224,8 @@ export class Scene {
       const bodyMid = d.top + d.h * 0.5;
       v.cx = v.x - Math.sin(angle) * bodyMid;
       v.cy = ay + Math.cos(angle) * bodyMid;
+      const half = Math.max(d.w * 0.6, Math.min((this.W / (n + 1)) * 0.47, 110));
+      v.box = { x0: v.x - half, y0: ay + d.top - d.cap, x1: v.x + half, y1: ay + d.bottom + d.cap + d.tassel + 90 };
 
       if (v.state === 'calling') {
         v.emit += dt * 2.6;
@@ -263,6 +295,7 @@ export class Scene {
     const ease = 1 - (1 - birth) * (1 - birth);
     let f = 1 + v.look.flicker * v.noise(this.t * v.look.flickerSpeed * 3);
     if (v.state === 'calling' && v.noise2(this.t * 2.4) > 0.55) f *= 0.55; // guttering
+    if (v.data.id === this.focusId) f *= 1.15;
     return Math.max(0, v.look.intensity * f * ease);
   }
 
@@ -294,6 +327,8 @@ export class Scene {
         tassel: -this.angle(v) * 0.6 + 0.03 * Math.sin(this.t * 2 + v.phase),
         light: this.light(v),
         glyph: GLYPH[v.state],
+        lean: v.noise2(this.t * (0.9 + v.look.flickerSpeed * 0.8) + 40),
+        lick: v.noise(this.t * (1.4 + v.look.flickerSpeed) + 90),
       };
       ctx.save();
       ctx.translate(v.x, this.ropeAt(v.x));
@@ -471,6 +506,15 @@ export class Scene {
     ctx.fillStyle = rgba([240, 226, 192], 0.96 * fade);
     ctx.fillText(l.label, v.x, y, maxW);
     ctx.shadowBlur = 0;
+    if (l.id === this.focusId) {
+      const nw = Math.min(ctx.measureText(l.label).width, maxW) / 2 + 6;
+      const line = ctx.createLinearGradient(v.x - nw, 0, v.x + nw, 0);
+      line.addColorStop(0, 'rgba(217,178,106,0)');
+      line.addColorStop(0.5, 'rgba(217,178,106,0.85)');
+      line.addColorStop(1, 'rgba(217,178,106,0)');
+      ctx.fillStyle = line;
+      ctx.fillRect(v.x - nw, y + 5, nw * 2, 1);
+    }
 
     // Status pill. The calling pill pulses so the state reads without sound.
     const calling = v.state === 'calling';
@@ -511,7 +555,9 @@ export class Scene {
     }
     ctx.fillStyle = rgba(accent, 0.6 * fade);
     ctx.font = `italic ${Math.round(clamp(size * 0.058, 10, 12))}px Georgia, serif`;
-    ctx.fillText(status.en + (l.simulated ? ' · simulated' : ''), v.x, py + ph + 17, maxW);
+    const now = Date.now() + this.serverOffset;
+    const waited = l.waitingSince ? ` · ${formatDurationEn(now - l.waitingSince)}` : '';
+    ctx.fillText(status.en + waited + (l.simulated ? ' · simulated' : ''), v.x, py + ph + 17, maxW);
 
     const detail = this.detail(l);
     if (detail) {

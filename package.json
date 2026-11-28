@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "npm run build && node server/index.ts",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
     "simulate": "node scripts/simulate.mjs",
     "install-hooks": "node scripts/install-hooks.mjs",
     "uninstall-hooks": "node scripts/install-hooks.mjs --uninstall"
